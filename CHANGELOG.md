@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### The study's evidence: what exists and where
+- `docs/results.md` now states the SHA-256 of the original probe file of 19 November, says that it and the whole study folder survive only in filesystem snapshots (30-day retention) since an unrelated clean-up removed their archive on 30 November, that the author's file as received was not kept, and how the hash of the middleware-words setting is computed. All 30 published hashes were checked against the snapshot: none is wrong. Documentation only.
+
 ### The study's gate list: the probe-path explanation checked
 - `docs/results.md`: the speculation that the study's gate list mixed two probe paths is now checked against the original probe file (read from a snapshot, no new request): the 8 hosts that left the list were all probed at an application path, the 13 probed at `/` all still answer 401. The root of those 8 was never probed on 19 November, so "nothing changed" is consistent with the data, not proved. Documentation only.
 
