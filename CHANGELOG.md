@@ -8,6 +8,15 @@
 - **This changes the score.** `rpl sample result` on the study's sample, run with this code, refuses (exit 4): that is the fingerprint working. `docs/results.md` says what it did to the study and the deployment and that the study's record stands as it came out.
 - Not verified: on the owner's real inventory with the fix applied (the effect above is a recalculation in memory); the three rows whose image is only an identifier stay `unknown`.
 
+### The gate list: one definition, and its effect on the classification
+- `docs/results.md`: the effect of the study's list (20 hosts) against the deployment's (14) on the classification is written down (6 containers from `internet-auth` to `internet-no-auth`, one the other way; 18 to 13 and 4 to 10; 12 of the deployment's 13 ACT rows depend on that one input, 1 ACT left without it), with the statement that the deployment's score and ACT count are not comparable with the study's; the author's file as received is now kept. README (EN and FR): how to build `gated-hosts.json` (root of each host, exactly 401, never a mix of paths). Documentation only.
+
+### The study's evidence: what exists and where
+- `docs/results.md` now states the SHA-256 of the original probe file of 19 November, says that it and the whole study folder survive only in filesystem snapshots (30-day retention) since an unrelated clean-up removed their archive on 30 November, that the author's file as received was not kept, and how the hash of the middleware-words setting is computed. All 30 published hashes were checked against the snapshot: none is wrong. Documentation only.
+
+### The study's gate list: the probe-path explanation checked
+- `docs/results.md`: the speculation that the study's gate list mixed two probe paths is now checked against the original probe file (read from a snapshot, no new request): the 8 hosts that left the list were all probed at an application path, the 13 probed at `/` all still answer 401. The root of those 8 was never probed on 19 November, so "nothing changed" is consistent with the data, not proved. Documentation only.
+
 ### One week of the deployment, recorded
 - `docs/results.md` also records a weakness of the study's gate list found afterwards (two probe paths mixed) and the owner's correction about five hosts declared public on purpose. `docs/results.md` records one week of version 0.10.1 running read-only beside the owner's tool (timers, nights, a container restart, a real Telegram channel, the score over the week, the group plan answering `NOT READY`), counts only, with what is still not covered. The README (EN and FR) no longer says that nothing was tried against a real Telegram or for days: it says one real channel and a week on one host were added, and lists what is still missing. Documentation only.
 
