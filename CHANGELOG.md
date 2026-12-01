@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### The gate list: one definition, and its effect on the classification
+- `docs/results.md`: the effect of the study's list (20 hosts) against the deployment's (14) on the classification is written down (6 containers from `internet-auth` to `internet-no-auth`, one the other way; 18 to 13 and 4 to 10), with the statement that the deployment's score and ACT count are not comparable with the study's; the author's file as received is now kept. README (EN and FR): how to build `gated-hosts.json` (root of each host, exactly 401, never a mix of paths). Documentation only.
+
 ### The study's evidence: what exists and where
 - `docs/results.md` now states the SHA-256 of the original probe file of 19 November, says that it and the whole study folder survive only in filesystem snapshots (30-day retention) since an unrelated clean-up removed their archive on 30 November, that the author's file as received was not kept, and how the hash of the middleware-words setting is computed. All 30 published hashes were checked against the snapshot: none is wrong. Documentation only.
 
