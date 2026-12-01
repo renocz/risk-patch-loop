@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Score: an image pinned by digest is the same image as its tag (a defect found by using it)
+- `rpl patch` pins an image by digest, so the inventory (`docker inspect`) names a pinned container's image `tag@sha256:...` and the scan names it `tag`. `rpl/risk.py` compared them as plain strings: the exposure and the role bonus of every pinned image were lost and its rows scored as `unknown` (factor 0.6). On the owner's host: 812 rows `unknown` in the deployment (11 would change decision: 1 ACT to PLAN, 10 WATCH to PLAN), 820 in the study, whose two ACT rows "at the threshold with level `unknown`" were this artefact. `image_key` cuts the reference at the `@` for the exposure, the role bonus and each row's lookup, as proposals, fixcheck and group apply already did; the row keeps the name the scan gave. Two images that differ by tag stay different.
+- 10 new tests (`ImagePinnedByDigest`), 5 failing or erroring before (the others pin what already held: a missing image stays `unknown`, a different tag is another image, the row keeps its name, a missing image name does not break the lookup); of 7 removals of the rule, 7 fail a test. Suite 702, Python 3.11.
+- **This changes the score.** `rpl sample result` on the study's sample, run with this code, refuses (exit 4): that is the fingerprint working. `docs/results.md` says what it did to the study and the deployment and that the study's record stands as it came out.
+- Not verified: on the owner's real inventory with the fix applied (the effect above is a recalculation in memory); the three rows whose image is only an identifier stay `unknown`.
+
 ### One week of the deployment, recorded
 - `docs/results.md` also records a weakness of the study's gate list found afterwards (two probe paths mixed) and the owner's correction about five hosts declared public on purpose. `docs/results.md` records one week of version 0.10.1 running read-only beside the owner's tool (timers, nights, a container restart, a real Telegram channel, the score over the week, the group plan answering `NOT READY`), counts only, with what is still not covered. The README (EN and FR) no longer says that nothing was tried against a real Telegram or for days: it says one real channel and a week on one host were added, and lists what is still missing. Documentation only.
 

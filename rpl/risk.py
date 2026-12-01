@@ -55,11 +55,18 @@ def role_bonus(name, roles):
     return (POINTS_CONTROL if name in roles.get("control_plane", []) else 0) + (POINTS_UNTRUSTED if name in roles.get("untrusted_input", []) else 0)
 
 
+def image_key(ref):
+    """An image reference without its digest: `x/app:1@sha256:...` and `x/app:1` are the same image. `rpl patch` pins by digest, so docker
+    inspect (the inventory) names a pinned container's image with the digest and the scan without it; compared as plain strings the two never
+    met and every pinned image was read as `unknown`. The other modules (proposals, fixcheck, group apply) already cut at the `@`."""
+    return ref.split("@")[0] if isinstance(ref, str) else ref
+
+
 def exposure_by_image(inventory):
     """{image: (most exposed level among containers sharing it, any sensitive access)}."""
     res = {}
     for e in inventory.values():
-        img, lvl = e.get("image"), e.get("level", "unknown")
+        img, lvl = image_key(e.get("image")), e.get("level", "unknown")
         cur = res.get(img)
         if cur is None or (lvl in ORDER and (cur[0] not in ORDER or ORDER.index(lvl) < ORDER.index(cur[0]))):
             res[img] = (lvl, sensitive_access(e) or (cur[1] if cur else False))
@@ -71,7 +78,8 @@ def exposure_by_image(inventory):
 def bonus_by_image(inventory, roles):
     res = {}
     for name, e in inventory.items():
-        res[e.get("image")] = max(res.get(e.get("image"), 0), role_bonus(name, roles))
+        img = image_key(e.get("image"))
+        res[img] = max(res.get(img, 0), role_bonus(name, roles))
     return res
 
 
@@ -82,9 +90,10 @@ def evaluate(findings, inventory, roles=None):
     rows = []
     for cls in ("A", "B", "C"):
         for r in findings.get(cls, []):
-            lvl, sens = expo.get(r["image"], ("unknown", False))
+            key = image_key(r["image"])
+            lvl, sens = expo.get(key, ("unknown", False))
             kev = cls == "B"
-            v = score(r.get("severity", "?"), kev, lvl, sens, bonus.get(r["image"], 0))
+            v = score(r.get("severity", "?"), kev, lvl, sens, bonus.get(key, 0))
             rows.append({"image": r["image"], "cve": r["cve"], "pkg": r["pkg"], "severity": r.get("severity"), "kev": kev, "level": lvl,
                          "sensitive": sens, "fixed": r.get("fixed") or "", "score": v, "decision": decision(v, bool(r.get("fixed")))})
     return sorted(rows, key=lambda x: (-x["score"], x["image"], x["cve"]))
