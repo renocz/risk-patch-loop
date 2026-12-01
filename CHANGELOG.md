@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### One week of the deployment, recorded
+- `docs/results.md` records one week of version 0.10.1 running read-only beside the owner's tool (timers, nights, a container restart, a real Telegram channel, the score over the week, the group plan answering `NOT READY`), counts only, with what is still not covered. The README (EN and FR) no longer says that nothing was tried against a real Telegram or for days: it says one real channel and a week on one host were added, and lists what is still missing. Documentation only.
+
 ### Labelling record
 - `docs/results.md` records, before the tie-break and before any rate, the author's sheet (100 `defer`, a criterion other than the written ones, said so), the damage a spreadsheet did to the returned file and its mechanical repair, the panel (three families, one attempt each, counts only), the result run that stopped without a third reviewer, and how the final number will and will not be read. Documentation only.
 
