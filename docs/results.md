@@ -418,6 +418,8 @@ What it means for the measure. The measure describes the score as it was coded i
 
 The fix is in `rpl/risk.py` (`image_key`, used for the exposure, the role bonus and the lookup of each row), with 10 tests. It changes the score: `rpl sample result` on this sample, run with the fixed code, refuses (exit code 4, `risk.py` is not the file the sample was drawn with), as the fingerprint is meant to do. The study is closed and is not redone.
 
+**Checked on the real data with the fixed code (version 0.10.2, deployment of 1 December 2026, 14:17 UTC).** One `rpl risk` run on the findings and the inventory already in place, so that only the code changed. Same 5,697 rows with the same keys. 809 rows changed level, all of them `unknown` before: to `lan-port` 212, `internal` 152, `internet-auth` 42, `internet-no-auth` 9 and `lan-proxy-auth` 394 (this last count was masked on the screen of the person who ran it and is derived by subtraction from the total, 809, not read directly). 11 rows changed decision (1 ACT to PLAN, 10 WATCH to PLAN: nine of them on one application exposed to the Internet with its own login, one on a container now `internet-auth`); no row went to ACT; no row whose level was already known changed level or score. `unknown` rows: 812 before, 3 after (three images that are only an identifier). Decisions, before and after: ACT 13 and 12, PLAN 477 and 488, WATCH 2,199 and 2,189, WATCH without a fix 3,008 and 3,008. This confirms the estimate above, which was made in memory, and the 12 ACT rows left are the 12 that depend on the gate list.
+
 ## What was not measured
 
 - No false-negative rate: nothing shows the score never ranks a dangerous finding low.

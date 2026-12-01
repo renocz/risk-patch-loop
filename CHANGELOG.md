@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.10.2 on the owner's real data
+- The deployment was updated to 0.10.2 on 1 December 2026 and one `rpl risk` run on the same findings and inventory confirmed the effect of the digest fix that the 0.10.2 entry had only estimated in memory: 809 rows left `unknown` for their real level, 11 changed decision (1 ACT to PLAN, 10 WATCH to PLAN), none went to ACT, none with a known level changed, 3 rows stay `unknown` (their image is only an identifier). Recorded in `docs/results.md`. Documentation only.
+
 ## 0.10.2 (2026-12-01)
 
 **This release changes the score** (`rpl/risk.py`): an image pinned by digest is now the same image as its tag, so its exposure and role bonus are no longer lost (see the first entry below and `docs/results.md`). A sample drawn with 0.10.0 or 0.10.1 refuses `rpl sample result` with this code (exit 4), which is the fingerprint working; the false-negative measure of 24 November 2026 describes the score as it was coded then, and its record stands. Also in this release: `rpl sample panel` (the sheet of a panel of models as one reviewer), a test suite that no longer depends on the umask, and the documentation of the study, the deployment week and the gate list.
