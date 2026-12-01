@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### One week of the deployment, recorded
+- `docs/results.md` also records a weakness of the study's gate list found afterwards (two probe paths mixed) and the owner's correction about five hosts declared public on purpose. `docs/results.md` records one week of version 0.10.1 running read-only beside the owner's tool (timers, nights, a container restart, a real Telegram channel, the score over the week, the group plan answering `NOT READY`), counts only, with what is still not covered. The README (EN and FR) no longer says that nothing was tried against a real Telegram or for days: it says one real channel and a week on one host were added, and lists what is still missing. Documentation only.
+
 ### Test suite: no test depends on the umask any more
 - `TreeCopy.test_a_copy_reads_back_identical_and_a_changed_byte_or_mode_is_seen` failed under `umask 077` (found by a supervised deployment run as root): the file it creates was already mode 0600, so its own change to 0600 was invisible. It now sets the starting mode explicitly. The whole suite passes under umask 077, 022 and 027 (692 tests, Python 3.11); the red run under 077 was reproduced before the change. A defect of the test, not of the tool.
 
