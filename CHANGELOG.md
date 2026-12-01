@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.10.2 (2026-12-01)
+
+**This release changes the score** (`rpl/risk.py`): an image pinned by digest is now the same image as its tag, so its exposure and role bonus are no longer lost (see the first entry below and `docs/results.md`). A sample drawn with 0.10.0 or 0.10.1 refuses `rpl sample result` with this code (exit 4), which is the fingerprint working; the false-negative measure of 24 November 2026 describes the score as it was coded then, and its record stands. Also in this release: `rpl sample panel` (the sheet of a panel of models as one reviewer), a test suite that no longer depends on the umask, and the documentation of the study, the deployment week and the gate list.
+
+### Release
+- Version 0.10.2 in `pyproject.toml` and `rpl/__init__.py`. The README test count (EN and FR) is set to 702, the number of tests that pass on `main`, on Python 3.11. No tag is created by this change.
+
 ### Score: an image pinned by digest is the same image as its tag (a defect found by using it)
 - `rpl patch` pins an image by digest, so the inventory (`docker inspect`) names a pinned container's image `tag@sha256:...` and the scan names it `tag`. `rpl/risk.py` compared them as plain strings: the exposure and the role bonus of every pinned image were lost and its rows scored as `unknown` (factor 0.6). On the owner's host: 812 rows `unknown` in the deployment (11 would change decision: 1 ACT to PLAN, 10 WATCH to PLAN), 820 in the study, whose two ACT rows "at the threshold with level `unknown`" were this artefact. `image_key` cuts the reference at the `@` for the exposure, the role bonus and each row's lookup, as proposals, fixcheck and group apply already did; the row keeps the name the scan gave. Two images that differ by tag stay different.
 - 10 new tests (`ImagePinnedByDigest`), 5 failing or erroring before (the others pin what already held: a missing image stays `unknown`, a different tag is another image, the row keeps its name, a missing image name does not break the lookup); of 7 removals of the rule, 7 fail a test. Suite 702, Python 3.11.
