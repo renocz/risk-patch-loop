@@ -1,7 +1,7 @@
 # `rpl report`: a static, read-only HTML report
 
-Status: first draft, written before the code and kept in step with it (`tests/test_report.py`). **Not released**: two pieces of evidence are still
-missing, see "Before it is released".
+Status: first draft, written before the code and kept in step with it (`tests/test_report.py`). **Not part of any released version**: two pieces of evidence are still
+missing, see "Before a distributed release".
 
 One command writes ONE HTML file from the state files that exist. It runs nothing, serves nothing, listens on nothing, keeps no state of its
 own, and nothing on the page can be clicked, typed into or submitted. It exists because the output of `rpl risk` is a list of rows, and what an
@@ -134,9 +134,12 @@ sent.
 - Applications are the containers of the inventory; a container with no ACT row gets a shorter sentence.
 - A new configuration key, `report_max_skew_hours`, and a new command, listed in `docs/integration.md`.
 
-## Before it is released
+## Before a distributed release
 
-Not merged until both have happened and been written up in `docs/results.md`. **Neither has happened.**
+The command can be merged into `main` and used by its owner before these two conditions are met. They are the conditions of a real, distributed
+version, decided by the owner: a tag that ships `rpl report` to other people is not cut until both have happened and been written up in
+`docs/results.md`. **Neither has happened.** A tag cut from `main` ships whatever `main` holds, so the release pull request has to say whether
+`rpl report` is in it.
 
 1. A dry run on a second, independent host (the `rpl` 1.1 card): does the report read the state of a host that is not the author's, and does the
    coherence rule fire when it should.
