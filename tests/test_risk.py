@@ -62,6 +62,66 @@ class Inventory(unittest.TestCase):
         self.assertEqual(risk.bonus_by_image(INV, roles)["x/db:1"], risk.POINTS_CONTROL)
 
 
+D1 = "sha256:" + "a" * 64
+D2 = "sha256:" + "b" * 64
+
+
+class ImagePinnedByDigest(unittest.TestCase):
+    """`rpl patch` pins an image by digest, so the inventory (docker inspect) names a container's image `tag@sha256:...` while the scan names
+    it `tag`. The two were compared as plain strings: the exposure of every pinned image was lost and its rows were read as `unknown`. The
+    other modules already treat `image@digest` as the same image as `image` (proposals, fixcheck, group apply)."""
+
+    def finding(self, image, kev=False, fixed="2"):
+        return {"A": [{"image": image, "cve": "CVE-1", "pkg": "p", "fixed": fixed, "severity": "HIGH"}] if not kev else [],
+                "B": [{"image": image, "cve": "CVE-1", "pkg": "p", "fixed": fixed, "severity": "HIGH"}] if kev else [], "C": []}
+
+    def inv(self, image, level="internet-no-auth", name="a"):
+        return {name: {"image": image, "level": level, "sensitive_mounts": [], "rights": []}}
+
+    def test_a_pinned_inventory_image_matches_the_scanned_name(self):
+        rows = risk.evaluate(self.finding("x/app:1"), self.inv(f"x/app:1@{D1}"))
+        self.assertEqual(rows[0]["level"], "internet-no-auth")
+
+    def test_a_pinned_scanned_name_matches_the_inventory_image(self):
+        rows = risk.evaluate(self.finding(f"x/app:1@{D1}"), self.inv("x/app:1"))
+        self.assertEqual(rows[0]["level"], "internet-no-auth")
+
+    def test_the_row_keeps_the_name_the_scan_gave(self):
+        rows = risk.evaluate(self.finding("x/app:1"), self.inv(f"x/app:1@{D1}"))
+        self.assertEqual(rows[0]["image"], "x/app:1")
+
+    def test_the_role_bonus_follows_the_pinned_image(self):
+        bonus = risk.bonus_by_image(self.inv(f"x/app:1@{D1}", name="c"), {"control_plane": ["c"], "untrusted_input": []})
+        self.assertEqual(bonus["x/app:1"], risk.POINTS_CONTROL)
+        rows = risk.evaluate(self.finding("x/app:1"), self.inv(f"x/app:1@{D1}", name="c"), {"control_plane": ["c"], "untrusted_input": []})
+        plain = risk.evaluate(self.finding("x/app:1"), self.inv(f"x/app:1@{D1}", name="c"), {})
+        self.assertGreater(rows[0]["score"], plain[0]["score"])
+
+    def test_a_pinned_and_a_plain_container_share_the_most_exposed_level(self):
+        inv = {**self.inv(f"x/app:1@{D1}", "internal", "a"), **self.inv("x/app:1", "internet-auth", "b")}
+        self.assertEqual(risk.exposure_by_image(inv)["x/app:1"][0], "internet-auth")
+
+    def test_a_registry_with_a_port_is_not_cut_at_its_colon(self):
+        rows = risk.evaluate(self.finding("reg:5000/x/app:1"), self.inv(f"reg:5000/x/app:1@{D1}"))
+        self.assertEqual(rows[0]["level"], "internet-no-auth")
+
+    def test_another_image_is_still_unknown(self):
+        rows = risk.evaluate(self.finding("x/other:1"), self.inv(f"x/app:1@{D1}"))
+        self.assertEqual(rows[0]["level"], "unknown")
+
+    def test_a_different_tag_is_a_different_image(self):
+        rows = risk.evaluate(self.finding("x/app:2"), self.inv(f"x/app:1@{D1}"))
+        self.assertEqual(rows[0]["level"], "unknown")
+
+    def test_a_kev_row_on_a_pinned_exposed_image_is_ranked_act_not_unknown(self):
+        rows = risk.evaluate(self.finding("x/app:1", kev=True), self.inv(f"x/app:1@{D1}"))
+        self.assertEqual((rows[0]["level"], rows[0]["decision"]), ("internet-no-auth", "ACT"))
+
+    def test_a_missing_image_name_does_not_break_the_lookup(self):
+        inv = {"a": {"image": None, "level": "internal", "sensitive_mounts": [], "rights": []}}
+        self.assertEqual(risk.evaluate(self.finding("x/app:1"), inv)[0]["level"], "unknown")
+
+
 class Backtest(unittest.TestCase):
     def test_agreement_and_false_acts(self):
         inv = {"s1": {"level": "internet-no-auth"}, "s2": {"level": "internal"}}

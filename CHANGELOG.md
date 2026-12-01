@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Score: an image pinned by digest is the same image as its tag (a defect found by using it)
+- `rpl patch` pins an image by digest, so the inventory (`docker inspect`) names a pinned container's image `tag@sha256:...` and the scan names it `tag`. `rpl/risk.py` compared them as plain strings: the exposure and the role bonus of every pinned image were lost and its rows scored as `unknown` (factor 0.6). On the owner's host: 812 rows `unknown` in the deployment (11 would change decision: 1 ACT to PLAN, 10 WATCH to PLAN), 820 in the study, whose two ACT rows "at the threshold with level `unknown`" were this artefact. `image_key` cuts the reference at the `@` for the exposure, the role bonus and each row's lookup, as proposals, fixcheck and group apply already did; the row keeps the name the scan gave. Two images that differ by tag stay different.
+- 10 new tests (`ImagePinnedByDigest`), 5 failing or erroring before (the others pin what already held: a missing image stays `unknown`, a different tag is another image, the row keeps its name, a missing image name does not break the lookup); of 7 removals of the rule, 7 fail a test. Suite 702, Python 3.11.
+- **This changes the score.** `rpl sample result` on the study's sample, run with this code, refuses (exit 4): that is the fingerprint working. `docs/results.md` says what it did to the study and the deployment and that the study's record stands as it came out.
+- Not verified: on the owner's real inventory with the fix applied (the effect above is a recalculation in memory); the three rows whose image is only an identifier stay `unknown`.
+
 ### The gate list: one definition, and its effect on the classification
 - `docs/results.md`: the effect of the study's list (20 hosts) against the deployment's (14) on the classification is written down (6 containers from `internet-auth` to `internet-no-auth`, one the other way; 18 to 13 and 4 to 10; 12 of the deployment's 13 ACT rows depend on that one input, 1 ACT left without it), with the statement that the deployment's score and ACT count are not comparable with the study's; the author's file as received is now kept. README (EN and FR): how to build `gated-hosts.json` (root of each host, exactly 401, never a mix of paths). Documentation only.
 
