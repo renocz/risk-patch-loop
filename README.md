@@ -107,6 +107,8 @@ python -m rpl notify                     # hourly: collect events and deliver th
 python -m rpl notify --record ok         # the LAST line of the nightly job (or: --record failed --reason "...")
 ```
 
+A static, read-only HTML report of what these commands left in the state directory (first draft, see [docs/report.md](docs/report.md)): `python -m rpl report --out ~/rpl-report.html`, and `--share` for an export that holds only aggregate counts. The private file maps the weaknesses of the host: do not publish or send it.
+
 `python -m rpl pause on --reason "..."` stops anything from being applied until `python -m rpl pause off` (`pause status` exits 1 while paused); `touch <state_dir>/PAUSED` does the same without Python.
 
 A group (for example a VPN container and the services behind it) is declared in `rpl.json` under the parent's **container** name, then planned and applied:
@@ -169,6 +171,7 @@ If an agent drives your infrastructure, give it the read-only steps and keep `--
 - [docs/design.md](docs/design.md): the loop, the decisions, the limits
 - [docs/results.md](docs/results.md): what was measured, what was not, the defects found by using it
 - [docs/integration.md](docs/integration.md): driving `rpl` from another program: commands, exit codes, configuration keys, state files, what is not promised
+- [docs/report.md](docs/report.md): `rpl report`, a static, read-only HTML report (a private one and an aggregate export): first draft, not released
 
 ## License
 

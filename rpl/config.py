@@ -43,6 +43,8 @@ DEFAULTS = {
     # `rpl notify` (rpl/events.py): hours without a recorded nightly run before it is "missing"; patch results older than the window are not replayed
     "nightly_max_hours": 36,
     "events_window_hours": 72,
+    # `rpl report` (rpl/report.py): hours the state files may be apart before the report says they are not from the same run
+    "report_max_skew_hours": 6,
     # how many minutes to wait for a health check / route after an update
     "health_timeout_s": 180,
     "route_timeout_s": 150,

@@ -29,6 +29,7 @@ Derived from the code of the repository, not from a run of any integration: it w
 | `sample` | The false-negative measure: `draw` and `result` | `result`: 0; 3 disagreements need the third reviewer; 4 the score changed since the draw |
 | `watch` | Reports the open incidents of the group journal (an apply that never recorded a result, a failed rollback whose backup still exists) | 0 nothing open; 1 at least one open incident; 2 the journal cannot be read (never "OK") |
 | `notify` | Collects events from the state files and delivers them; `--record ok|failed [--reason TEXT]` is the nightly job's last line | 0 nothing to say, or everything delivered; 1 something was not delivered (queued, given up, no channel); 2 bad usage |
+| `report` | A static, read-only HTML report of the state files: `--out FILE` (no default), `--share` for the aggregate export, `--force`, `--allow-shared-dir`; see `docs/report.md` | 0 written; 1 refused (a symbolic link, an existing file without `--force`, a directory others can read, a missing directory); 2 bad usage |
 
 `watch` and `notify` are meant to run from timers of their own, not from the nightly job: a process stopped by SIGTERM prints nothing, and `watch` is then the only warning.
 
@@ -60,6 +61,7 @@ One JSON file, path in `RPL_CONFIG`, else `./rpl.json`. Every key has a default,
 | `group_unfinished_grace_minutes` | `watch` takes a younger open entry for an apply in progress (60) |
 | `nightly_max_hours` | hours without `notify --record` before the nightly run is "missing" (36) |
 | `events_window_hours` | patch and group results older than this are not announced again (72) |
+| `report_max_skew_hours` | hours the state files may be apart before `rpl report` says they are not from the same run (6) |
 | `health_timeout_s` | minutes-worth of waiting for a health check after a recreation, in seconds (180) |
 | `route_timeout_s` | the same for a route after an update, in seconds (150) |
 
@@ -104,7 +106,7 @@ One message is sent per key (so a message is retried, never repeated): `group:<a
 
 ## What it does not cover
 
-- **Phase 2:** no API, no UI, no queue. The CLI, its exit codes and the state files are all there is.
+- **Phase 2:** no API, no UI, no queue. The CLI, its exit codes and the state files are all there is. The one generated page, `rpl report`, is a file written by a command, with no server and no input: see `docs/report.md`.
 - **No stable schema** for the state files, and no promise that a file written by one version is read by another: pin a tag, and read through the commands.
 - **A private format** (another language's keys, another tool's files) is never read: the migration is done on the side of the program that drives `rpl`, to the formats above.
 - **What it was tested with:** a model of Docker and of a registry, real files and sockets in temporary directories, and, on the author's host, supervised runs of the commands above (see `docs/results.md`). It was never tested against an external program that drives it, nor against a remote webhook or Telegram.
