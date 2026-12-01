@@ -107,6 +107,8 @@ python -m rpl notify                     # toutes les heures : collecte les év�
 python -m rpl notify --record ok         # la DERNIÈRE ligne du job de nuit (ou : --record failed --reason "...")
 ```
 
+Un rapport HTML statique en lecture seule de ce que ces commandes ont laissé dans le répertoire d'état (premier jet, voir [docs/report.md](docs/report.md)) : `python -m rpl report --out ~/rpl-report.html`, et `--share` pour un export qui ne contient que des comptes agrégés. Le fichier privé cartographie les faiblesses de l'hôte : ne le publiez pas et ne l'envoyez pas.
+
 `python -m rpl pause on --reason "..."` empêche toute application jusqu'à `python -m rpl pause off` (`pause status` sort avec le code 1 pendant la pause) ; `touch <state_dir>/PAUSED` fait la même chose sans Python.
 
 Un groupe (par exemple un conteneur VPN et les services derrière lui) se déclare dans `rpl.json` sous le nom de **conteneur** du parent, puis se planifie et s'applique :
@@ -169,6 +171,7 @@ Si un agent pilote votre infrastructure, donnez-lui les étapes en lecture seule
 - [docs/design.md](docs/design.md) : la boucle, les décisions, les limites (en anglais)
 - [docs/results.md](docs/results.md) : ce qui a été mesuré, ce qui ne l'a pas été, les défauts trouvés à l'usage (en anglais)
 - [docs/integration.md](docs/integration.md) : piloter `rpl` depuis un autre programme : commandes, codes de sortie, clés de configuration, fichiers d'état, ce qui n'est pas promis (en anglais)
+- [docs/report.md](docs/report.md) : `rpl report`, un rapport HTML statique en lecture seule (un rapport privé et un export agrégé) : premier jet, non publié (en anglais)
 
 ## Licence
 
