@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### The study's gate list: the probe-path explanation checked
+- `docs/results.md`: the speculation that the study's gate list mixed two probe paths is now checked against the original probe file (read from a snapshot, no new request): the 8 hosts that left the list were all probed at an application path, the 13 probed at `/` all still answer 401. The root of those 8 was never probed on 19 November, so "nothing changed" is consistent with the data, not proved. Documentation only.
+
 ### One week of the deployment, recorded
 - `docs/results.md` also records a weakness of the study's gate list found afterwards (two probe paths mixed) and the owner's correction about five hosts declared public on purpose. `docs/results.md` records one week of version 0.10.1 running read-only beside the owner's tool (timers, nights, a container restart, a real Telegram channel, the score over the week, the group plan answering `NOT READY`), counts only, with what is still not covered. The README (EN and FR) no longer says that nothing was tried against a real Telegram or for days: it says one real channel and a week on one host were added, and lists what is still missing. Documentation only.
 
