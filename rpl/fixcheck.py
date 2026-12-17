@@ -153,7 +153,7 @@ def main(argv):
     dry = "--dry" in argv
     maxn = int(argv[argv.index("--max") + 1]) if "--max" in argv else 12
     inv = json.load(open(config.state(cfg, "inventory.json")))
-    rows = risk.evaluate(json.load(open(config.state(cfg, "findings.json"))), inv, risk.load_roles(cfg))
+    rows = risk.evaluate_cfg(cfg, json.load(open(config.state(cfg, "findings.json"))), inv)
     by_image = {}
     for r in rows:
         if r["decision"] == "ACT":

@@ -80,7 +80,7 @@ def proven_fixes(cfg):
         inv = json.load(open(config.state(cfg, "inventory.json")))
         findings = json.load(open(config.state(cfg, "findings.json")))
         fix = json.load(open(config.state(cfg, "fixcheck.json")))
-        act = {r["image"].split("@")[0] for r in risk.evaluate(findings, inv, risk.load_roles(cfg)) if r["decision"] == "ACT"}
+        act = {r["image"].split("@")[0] for r in risk.evaluate_cfg(cfg, findings, inv) if r["decision"] == "ACT"}
         age_h = (time.time() - float(fix["ts"])) / 3600
         entries = {e["image"].split("@")[0]: e for e in fix.get("images", []) if e.get("verdict") == "COMPLETE"}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):

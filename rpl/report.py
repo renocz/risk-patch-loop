@@ -327,7 +327,7 @@ def build_model(state, cfg, now):
             "fixed": r.get("fixed") or "", "score": r["score"], "names": names, "control": control, "untrusted": untrusted,
             "gated": any(inventory[n].get("gated") is True for n in names) and level == "internet-auth",
             "fix_state": state_, "verdict": verdict, "candidate": candidate,
-            "replay": None if masked else _replay(r, bonus.get(key, 0))})
+            "replay": None if masked else _replay(r, bonus.get(key, 0), r.get("epss_points") if isinstance(r.get("epss_points"), (int, float)) else 0)})
 
     levels = {}
     for r in rows:
@@ -350,14 +350,14 @@ def build_model(state, cfg, now):
     }
 
 
-def _replay(row, role_points):
+def _replay(row, role_points, epss_points=0):
     """The score of a row, rebuilt by the engine with its own constants. {terms..., "replayed", "recorded", "matches"}."""
     severity = risk.POINTS_SEVERITY.get(row.get("severity"), 10)
     kev = risk.POINTS_KEV if row.get("kev") else 0
     access = risk.POINTS_ACCESS if row.get("sensitive") else 0
     level = _level(row["level"])
-    replayed = risk.score(row.get("severity"), row.get("kev"), row["level"], row.get("sensitive"), role_points)
-    return {"severity": severity, "kev": kev, "access": access, "role": role_points, "base": severity + kev + access + role_points,
+    replayed = risk.score(row.get("severity"), row.get("kev"), row["level"], row.get("sensitive"), role_points, epss_points)
+    return {"severity": severity, "kev": kev, "access": access, "role": role_points, "epss": epss_points, "base": severity + kev + access + role_points + epss_points,
             "factor": risk.FACTOR.get(level, risk.FACTOR["unknown"]), "level": level, "replayed": replayed, "recorded": row["score"],
             "matches": abs(replayed - row["score"]) < 1e-9, "threshold": risk.T_ACT}
 
