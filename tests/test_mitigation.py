@@ -62,10 +62,10 @@ class Candidates(unittest.TestCase):
 class Journal(unittest.TestCase):
     FOUND = [{"container": "app-1", "score": 70.0, "cves": ["CVE-2026-0001"], "verdict": "would mitigate: x"}]
 
-    def test_observation_ends_on_day_14(self):
+    def test_observation_ends_on_day_7(self):
         j = m.update({}, self.FOUND, 1000.0)
         self.assertEqual((j["observation_days"], j["observation_done"], j["mode"]), (0, False, "observation"))
-        j = m.update(j, self.FOUND, 1000.0 + 14 * 86400)
+        j = m.update(j, self.FOUND, 1000.0 + 7 * 86400)
         self.assertTrue(j["observation_done"])
         self.assertEqual(j["entries"]["app-1|would mitigate"]["passes"], 2)
         self.assertEqual(j["observation_start"], 1000.0)

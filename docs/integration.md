@@ -95,7 +95,7 @@ In `state_dir`. "Written by" is the command that creates or changes it. All are 
 | `inventory.json` | `inventory` | one entry per container: level, hosts, `auth`, `gated`, ports |
 | `risk.json` | `risk` | the rows (score, decision) and a summary; the input of `sample draw` |
 | `epss.json` | `epss` | `{CVE: {"p": probability or null, "t": time}}`; 24 h cache, null = unknown to FIRST |
-| `mitigation.json` | `mitigation` | the observation journal: one entry per container and kind of verdict, with first and last pass, and the days of observation so far (14 before any decision) |
+| `mitigation.json` | `mitigation` | the observation journal: one entry per container and kind of verdict, with first and last pass, and the days of observation so far (7 minimum; day 7 opens a review, never an automatic activation) |
 | `fixcheck.json` | `fixcheck` | verdict and `candidate_digest` per image; a group apply refuses a proof older than 36 hours or without a digest |
 | `proposals.json` | `proposals` | refused by `--apply` after 36 hours or if the compose file changed |
 | `patches.json` | `patch` | the journal of single-service updates; the last 200 entries |
