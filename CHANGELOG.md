@@ -8,7 +8,7 @@
 - New command `rpl epss`: fetches EPSS (FIRST's public API, 24 h cache, fail open) and prints the rows whose decision changed because of it.
 - New command `rpl mitigation`, **observation only**: an exploited flaw (KEV, or EPSS >= 0.9) with no fix on a service exposed to the Internet is a candidate; it writes `mitigation.json` (what it would do, observation days) and touches nothing. A candidate is "would mitigate" only if its score reaches `mitigation_threshold` (60), its container is in `mitigation_allowed` (empty by default) and it is not in the `control_plane` of `roles.json` (never, even if listed). There is no active mode.
 - New configuration keys `epss_url`, `epss_tiers`, `mitigation_threshold`, `mitigation_allowed`; new state files `epss.json`, `mitigation.json`; `docs/integration.md` updated. `rpl report` replays the EPSS points too.
-- 29 new tests (`tests/test_epss.py`, `tests/test_mitigation.py`), doubles only, no network. Full suite on Python 3.9.6: 806 tests, all pass. Not run on Python 3.12 (CI does).
+- 31 new tests (`tests/test_epss.py`, `tests/test_mitigation.py`), doubles only, no network. Full suite on Python 3.9.6: 808 tests, all pass. Not run on Python 3.12 (CI does).
 - Not verified here: a second host; the real FIRST API from this repository's code (the format was checked from the owner's deployment on 17 December 2026); the backtest of this repository on its own labels with EPSS counted (the owner's deployment replayed its 17 verdicts: identical).
 
 ### `rpl report`: a static, read-only HTML report (first draft, in no released version yet)

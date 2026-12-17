@@ -43,7 +43,9 @@ def candidates(rows, epss, containers_by_image, allowed, control_plane, threshol
         score = max(r["score"] for r in group)
         cves = sorted({r["cve"] for r in group})[:6]
         for name in sorted(containers_by_image.get(image, [])) or ["(no known container)"]:
-            if score < threshold:
+            if not any(r["kev"] for r in group):
+                verdict = "alert only: high EPSS without a KEV listing, never an automatic cut"
+            elif score < threshold:
                 verdict = f"refused: score {score:.0f} below the threshold {threshold:.0f}"
             elif name in control_plane:
                 verdict = "refused: control plane (never mitigated automatically)"

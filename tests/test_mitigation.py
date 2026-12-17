@@ -49,6 +49,18 @@ class Candidates(unittest.TestCase):
     def test_control_plane_is_never_a_candidate_even_if_listed(self):
         self.assertIn("control plane", self.run_(control=("app-1",))[0]["verdict"])
 
+    def test_epss_alone_is_an_alert_never_a_cut(self):
+        out = m.candidates([row(kev=False)], {"CVE-2026-0001": 0.95}, self.NAMES, {"app-1"}, set(), 60)
+        self.assertTrue(out[0]["verdict"].startswith("alert only"))
+
+    def test_nothing_is_selected_outside_the_allow_list_whatever_the_case(self):
+        for kev in (True, False):
+            for epss in (None, 0.95):
+                for fixed in ("", "2"):
+                    for level in m.EXPOSED + m.NOT_EXPOSED + ("unknown",):
+                        out = m.candidates([row(kev=kev, fixed=fixed, level=level)], {"CVE-2026-0001": epss} if epss else {}, self.NAMES, set(), set(), 60)
+                        self.assertFalse([c for c in out if c["verdict"].startswith("would mitigate")], (kev, epss, fixed, level))
+
     def test_only_candidates_are_listed(self):
         self.assertEqual(self.run_([row(level="lan-proxy"), row(fixed="2"), row(kev=False)]), [])
 
