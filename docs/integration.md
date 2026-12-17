@@ -30,6 +30,8 @@ Derived from the code of the repository, not from a run of any integration: it w
 | `watch` | Reports the open incidents of the group journal (an apply that never recorded a result, a failed rollback whose backup still exists) | 0 nothing open; 1 at least one open incident; 2 the journal cannot be read (never "OK") |
 | `notify` | Collects events from the state files and delivers them; `--record ok|failed [--reason TEXT]` is the nightly job's last line | 0 nothing to say, or everything delivered; 1 something was not delivered (queued, given up, no channel); 2 bad usage |
 | `report` | A static, read-only HTML report of the state files: `--out FILE` (no default), `--share` for the aggregate export, `--force`, `--allow-shared-dir`; see `docs/report.md` | 0 written; 1 refused (a symbolic link, an existing file without `--force`, a directory others can read, a missing directory); 2 bad usage |
+| `epss` | The EPSS probability of each CVE of `findings.json` (FIRST's public API, 24 h cache), and which rows WOULD change decision if EPSS points were counted. It is not part of the score; fail open (a network error gives nothing and blocks nothing) | 0; 2 an option was given |
+| `mitigation` | OBSERVATION ONLY, touches nothing: exploited flaws (KEV, or EPSS >= 0.9) with no fix on a service exposed to the Internet, and what it would do; writes `mitigation.json`. There is no active mode | 0; 2 an option was given |
 
 `watch` and `notify` are meant to run from timers of their own, not from the nightly job: a process stopped by SIGTERM prints nothing, and `watch` is then the only warning.
 
@@ -62,6 +64,10 @@ One JSON file, path in `RPL_CONFIG`, else `./rpl.json`. Every key has a default,
 | `nightly_max_hours` | hours without `notify --record` before the nightly run is "missing" (36) |
 | `events_window_hours` | patch and group results older than this are not announced again (72) |
 | `report_max_skew_hours` | hours the state files may be apart before `rpl report` says they are not from the same run (6) |
+| `epss_url` | FIRST's public EPSS API (`https://api.first.org/data/v1/epss`) |
+| `epss_tiers` | the points a flaw would get, highest tier reached: `[[0.9, 20], [0.5, 10], [0.1, 5]]`; used only by `rpl epss`, never by the score |
+| `mitigation_threshold` | minimum score for a service to be listed as "would mitigate" (60) |
+| `mitigation_allowed` | containers allowed to be interrupted by a future mitigation (empty: nobody; a control-plane service of `roles.json` is never a candidate, even if listed) |
 | `health_timeout_s` | minutes-worth of waiting for a health check after a recreation, in seconds (180) |
 | `route_timeout_s` | the same for a route after an update, in seconds (150) |
 
@@ -88,6 +94,8 @@ In `state_dir`. "Written by" is the command that creates or changes it. All are 
 | `kev.json` | `scan` | the KEV list, kept for when the feed is unavailable |
 | `inventory.json` | `inventory` | one entry per container: level, hosts, `auth`, `gated`, ports |
 | `risk.json` | `risk` | the rows (score, decision) and a summary; the input of `sample draw` |
+| `epss.json` | `epss` | `{CVE: {"p": probability or null, "t": time}}`; 24 h cache, null = unknown to FIRST |
+| `mitigation.json` | `mitigation` | the observation journal: one entry per container and kind of verdict, with first and last pass, and the days of observation so far (14 before any decision) |
 | `fixcheck.json` | `fixcheck` | verdict and `candidate_digest` per image; a group apply refuses a proof older than 36 hours or without a digest |
 | `proposals.json` | `proposals` | refused by `--apply` after 36 hours or if the compose file changed |
 | `patches.json` | `patch` | the journal of single-service updates; the last 200 entries |
