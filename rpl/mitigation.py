@@ -19,7 +19,7 @@ from . import config, risk
 EXPOSED = ("internet-no-auth", "internet-auth")
 NOT_EXPOSED = ("lan-port", "lan-proxy", "lan-proxy-auth", "localhost", "internal")
 EPSS_HIGH = 0.9
-OBSERVATION_DAYS = 14
+OBSERVATION_DAYS = 7
 
 
 def classify(kev, epss, has_fix, level):
