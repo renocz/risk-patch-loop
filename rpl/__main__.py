@@ -1,4 +1,4 @@
-"""rpl <command>: scan | inventory | risk | fixcheck | proposals | patch | group | pause | sample | watch | notify | report   (see README.md)"""
+"""rpl <command>: scan | inventory | risk | fixcheck | proposals | patch | group | pause | sample | watch | notify | report | epss | mitigation   (see README.md)"""
 import sys
 
 from . import __version__
@@ -16,6 +16,8 @@ COMMANDS = {
     "watch": "watch",
     "notify": "events",
     "report": "report",
+    "epss": "epss",
+    "mitigation": "mitigation",
 }
 
 
