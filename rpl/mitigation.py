@@ -14,7 +14,7 @@ import os
 import sys
 import time
 
-from . import config, epss as epss_mod, risk
+from . import config, risk
 
 EXPOSED = ("internet-no-auth", "internet-auth")
 NOT_EXPOSED = ("lan-port", "lan-proxy", "lan-proxy-auth", "localhost", "internal")
@@ -87,7 +87,7 @@ def main(argv):
     by_image = {}
     for name, e in inventory.items():
         by_image.setdefault(risk.image_key(e.get("image")), []).append(name)
-    found = candidates(rows, epss_mod.cached(cfg), by_image, set(cfg["mitigation_allowed"]), set(roles.get("control_plane", [])), float(cfg["mitigation_threshold"]))
+    found = candidates(rows, risk.cached_epss(cfg), by_image, set(cfg["mitigation_allowed"]), set(roles.get("control_plane", [])), float(cfg["mitigation_threshold"]))
     for c in found:
         print(f"{c['container']}: {c['verdict']} (score {c['score']:.0f}, {', '.join(c['cves'])})")
     if not found:

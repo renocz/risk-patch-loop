@@ -30,7 +30,7 @@ Derived from the code of the repository, not from a run of any integration: it w
 | `watch` | Reports the open incidents of the group journal (an apply that never recorded a result, a failed rollback whose backup still exists) | 0 nothing open; 1 at least one open incident; 2 the journal cannot be read (never "OK") |
 | `notify` | Collects events from the state files and delivers them; `--record ok|failed [--reason TEXT]` is the nightly job's last line | 0 nothing to say, or everything delivered; 1 something was not delivered (queued, given up, no channel); 2 bad usage |
 | `report` | A static, read-only HTML report of the state files: `--out FILE` (no default), `--share` for the aggregate export, `--force`, `--allow-shared-dir`; see `docs/report.md` | 0 written; 1 refused (a symbolic link, an existing file without `--force`, a directory others can read, a missing directory); 2 bad usage |
-| `epss` | The EPSS probability of each CVE of `findings.json` (FIRST's public API, 24 h cache), and which rows WOULD change decision if EPSS points were counted. It is not part of the score; fail open (a network error gives nothing and blocks nothing) | 0; 2 an option was given |
+| `epss` | Fetches the EPSS probability of each CVE of `findings.json` (FIRST's public API) into the cache `epss.json` (24 h) and prints which rows changed decision because of it. The score counts it (`rpl risk` reads only the cache); this is the only command that calls the network for it; fail open (a network error gives no points and blocks nothing) | 0; 2 an option was given |
 | `mitigation` | OBSERVATION ONLY, touches nothing: exploited flaws (KEV, or EPSS >= 0.9) with no fix on a service exposed to the Internet, and what it would do; writes `mitigation.json`. There is no active mode | 0; 2 an option was given |
 
 `watch` and `notify` are meant to run from timers of their own, not from the nightly job: a process stopped by SIGTERM prints nothing, and `watch` is then the only warning.
@@ -65,7 +65,7 @@ One JSON file, path in `RPL_CONFIG`, else `./rpl.json`. Every key has a default,
 | `events_window_hours` | patch and group results older than this are not announced again (72) |
 | `report_max_skew_hours` | hours the state files may be apart before `rpl report` says they are not from the same run (6) |
 | `epss_url` | FIRST's public EPSS API (`https://api.first.org/data/v1/epss`) |
-| `epss_tiers` | the points a flaw would get, highest tier reached: `[[0.9, 20], [0.5, 10], [0.1, 5]]`; used only by `rpl epss`, never by the score |
+| `epss_tiers` | the points a flaw would get, highest tier reached: `[[0.9, 20], [0.5, 10], [0.1, 5]]`; counted by the score, one tier, added to the base before the exposure factor; part of the scoring fingerprint |
 | `mitigation_threshold` | minimum score for a service to be listed as "would mitigate" (60) |
 | `mitigation_allowed` | containers allowed to be interrupted by a future mitigation (empty: nobody; a control-plane service of `roles.json` is never a candidate, even if listed) |
 | `health_timeout_s` | minutes-worth of waiting for a health check after a recreation, in seconds (180) |

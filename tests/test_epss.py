@@ -28,11 +28,11 @@ def cfg_in(directory, **extra):
 
 class Points(unittest.TestCase):
     def test_one_tier_only(self):
-        self.assertEqual([epss.points(v, TIERS) for v in (0.99, 0.9, 0.6, 0.1, 0.05)], [20, 20, 10, 5, 0])
+        self.assertEqual([risk.points(v, TIERS) for v in (0.99, 0.9, 0.6, 0.1, 0.05)], [20, 20, 10, 5, 0])
 
     def test_missing_or_invalid_gives_nothing(self):
         for v in (None, "0.9", True):
-            self.assertEqual(epss.points(v, TIERS), 0)
+            self.assertEqual(risk.points(v, TIERS), 0)
 
 
 class Load(unittest.TestCase):
@@ -75,41 +75,45 @@ class Load(unittest.TestCase):
 
     def test_cached_never_uses_the_network(self):
         epss.load(["CVE-2026-0001"], self.cfg, now=0, opener=api({"CVE-2026-0001": 0.4}, []))
-        self.assertEqual(epss.cached(self.cfg), {"CVE-2026-0001": 0.4})
+        self.assertEqual(risk.cached_epss(self.cfg), {"CVE-2026-0001": 0.4})
 
 
-class WhatIf(unittest.TestCase):
-    INV = {"app-1": {"image": "registry.example.test/app:1", "level": "lan-proxy"}}
+class Effect(unittest.TestCase):
+    IMG = "registry.example.test/app:1"
+    INV = {"app-1": {"image": IMG, "level": "lan-proxy"}}
 
-    def rows(self, kev=True):
-        findings = {"A": [] if kev else [{"image": "registry.example.test/app:1", "cve": "CVE-2026-0001", "pkg": "p", "severity": "HIGH", "fixed": "2"}],
-                    "B": [{"image": "registry.example.test/app:1", "cve": "CVE-2026-0001", "pkg": "p", "severity": "HIGH", "fixed": "2"}] if kev else [], "C": []}
-        return risk.evaluate(findings, self.INV, {})
+    def findings(self, kev):
+        row = {"image": self.IMG, "cve": "CVE-2026-0001", "pkg": "p", "severity": "HIGH", "fixed": "2"}
+        return {"A": [] if kev else [row], "B": [row] if kev else [], "C": []}
 
-    def test_what_if_does_not_change_the_score_functions(self):
-        rows = self.rows()
-        before = [dict(r) for r in rows]
-        epss.what_if(rows, {"CVE-2026-0001": 0.99}, self.INV, {}, TIERS)
-        self.assertEqual(rows, before)
+    def test_epss_is_counted_in_the_score(self):
+        f = self.findings(kev=True)
+        without = risk.evaluate(f, self.INV, {})[0]
+        with_ = risk.evaluate(f, self.INV, {}, {"CVE-2026-0001": 0.99})[0]
+        self.assertEqual((without["score"], without["epss_points"], without["epss"]), (30.0, 0, None))   # (25 + 35) x 0.5
+        self.assertEqual((with_["score"], with_["epss_points"], with_["epss"]), (40.0, 20, 0.99))        # (25 + 35 + 20) x 0.5
+
+    def test_no_epss_gives_the_score_of_before(self):
+        f = self.findings(kev=True)
+        self.assertEqual(risk.evaluate(f, self.INV, {}), risk.evaluate(f, self.INV, {}, {}))
 
     def test_a_row_that_crosses_a_threshold_is_reported(self):
-        rows = self.rows(kev=False)                      # HIGH 25 x 0.5 = 12.5 : WATCH
-        self.assertEqual(rows[0]["decision"], "WATCH")
-        changes = epss.what_if(rows, {"CVE-2026-0001": 0.99}, self.INV, {}, TIERS)   # (25 + 20) x 0.5 = 22.5 : still WATCH
-        self.assertEqual(changes, [])
-        rows = self.rows(kev=True)                       # (25 + 35) x 0.5 = 30 : PLAN
-        self.assertEqual(rows[0]["decision"], "PLAN")
-        changes = epss.what_if(rows, {"CVE-2026-0001": 0.99}, self.INV, {}, TIERS)   # (25 + 35 + 20) x 0.5 = 40 : still PLAN
-        self.assertEqual(changes, [])
-
-    def test_a_local_exploited_flaw_can_reach_act_with_a_control_plane_role(self):
-        inv = {"app-1": {"image": "registry.example.test/app:1", "level": "lan-proxy"}}
         roles = {"control_plane": ["app-1"]}
-        findings = {"A": [], "B": [{"image": "registry.example.test/app:1", "cve": "CVE-2026-0001", "pkg": "p", "severity": "HIGH", "fixed": "2"}], "C": []}
-        rows = risk.evaluate(findings, inv, roles)       # (25 + 35 + 15) x 0.5 = 37.5 : PLAN
-        self.assertEqual(rows[0]["decision"], "PLAN")
-        changes = epss.what_if(rows, {"CVE-2026-0001": 0.99}, inv, roles, TIERS)     # (75 + 20) x 0.5 = 47.5 : ACT
+        f = self.findings(kev=True)
+        changes = epss.effect(f, self.INV, roles, {"CVE-2026-0001": 0.99}, TIERS)     # (75 + 20) x 0.5 = 47.5 instead of 37.5
         self.assertEqual([(c["before"], c["after"]) for c in changes], [("PLAN", "ACT")])
+        self.assertEqual(epss.effect(f, self.INV, {}, {"CVE-2026-0001": 0.99}, TIERS), [])   # 40: still PLAN
+
+    def test_a_row_without_a_fix_stays_watch_whatever_epss_says(self):
+        f = {"A": [], "B": [{"image": self.IMG, "cve": "CVE-2026-0001", "pkg": "p", "severity": "CRITICAL", "fixed": ""}], "C": []}
+        self.assertEqual(risk.evaluate(f, self.INV, {}, {"CVE-2026-0001": 1.0})[0]["decision"], "WATCH (no fix)")
+
+    def test_evaluate_cfg_reads_the_cache_and_the_tiers(self):
+        d = tempfile.mkdtemp()
+        cfg = cfg_in(d, epss_tiers=[[0.5, 100]])
+        epss.load(["CVE-2026-0001"], cfg, now=0, opener=api({"CVE-2026-0001": 0.6}, []))
+        row = risk.evaluate_cfg(cfg, self.findings(kev=True), self.INV)[0]
+        self.assertEqual(row["epss_points"], 100)
 
     def test_main_rejects_options(self):
         self.assertEqual(epss.main(["--x"]), 2)
