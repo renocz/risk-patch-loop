@@ -45,6 +45,12 @@ DEFAULTS = {
     "events_window_hours": 72,
     # `rpl report` (rpl/report.py): hours the state files may be apart before the report says they are not from the same run
     "report_max_skew_hours": 6,
+    # `rpl epss` (rpl/epss.py): FIRST's public EPSS API, and the points a flaw would get (highest tier reached). NOT part of the score.
+    "epss_url": "https://api.first.org/data/v1/epss",
+    "epss_tiers": [[0.9, 20], [0.5, 10], [0.1, 5]],
+    # `rpl mitigation` (rpl/mitigation.py), observation only: minimum score, and the containers allowed to be interrupted (empty: nobody)
+    "mitigation_threshold": 60,
+    "mitigation_allowed": [],
     # how many minutes to wait for a health check / route after an update
     "health_timeout_s": 180,
     "route_timeout_s": 150,
