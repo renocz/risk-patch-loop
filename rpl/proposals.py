@@ -170,7 +170,7 @@ def load(path):
 
 def compute(cfg):
     inv = json.load(open(config.state(cfg, "inventory.json")))
-    rows = [r for r in risk.evaluate(json.load(open(config.state(cfg, "findings.json"))), inv, risk.load_roles(cfg)) if r["decision"] == "ACT"]
+    rows = [r for r in risk.evaluate_cfg(cfg, json.load(open(config.state(cfg, "findings.json"))), inv) if r["decision"] == "ACT"]
     fixes = {e["image"].split("@")[0]: e for e in json.load(open(config.state(cfg, "fixcheck.json"))).get("images", [])}
     apps = {k: v for k, v in json.load(open(cfg["apps_file"])).items() if not k.startswith("_")}
     digests = {}
