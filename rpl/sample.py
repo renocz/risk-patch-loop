@@ -31,7 +31,7 @@ CRITERIA = os.path.join("docs", "labelling-criteria.md")
 
 SCORING_FILES = ("risk.py", "inventory.py")           # the code that turns findings and containers into a level and a decision
 SCORING_INPUTS = ("roles_file", "tunnel_hosts_file", "gated_hosts_file")
-SCORING_SETTINGS = ("auth_middleware_words",)         # configuration values the score reads (inventory.py): hashed, order ignored
+SCORING_SETTINGS = ("auth_middleware_words", "epss_tiers")         # configuration values the score reads (inventory.py): hashed, order ignored
 
 
 def scoring_fingerprint(cfg):

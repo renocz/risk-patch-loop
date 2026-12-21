@@ -5,6 +5,7 @@
   role     control plane (identity provider, reverse proxy, tunnel, container management) +15; parses untrusted input +10
            (both lists are written by hand in roles.json)
   exposure internet-no-auth 1.0, internet-auth 0.85, lan-port 0.55, lan-proxy 0.5, lan-proxy-auth 0.4, localhost 0.25, internal 0.2, unknown 0.6
+  epss     probability of exploitation (FIRST): >= 0.9 +20, >= 0.5 +10, >= 0.1 +5 (one tier; config `epss_tiers`); none known: +0. Read from the cache `epss.json` that `rpl epss` fills: `rpl risk` never calls the network
   decision >= 45 ACT; >= 25 PLAN; otherwise WATCH. No known fix: "WATCH (no fix)" whatever the score.
 
 A score is a way to order work, not a verdict. The roles were chosen by hand, and the thresholds were tuned on one owner's opinions (see docs/results.md).
@@ -22,6 +23,7 @@ POINTS_UNTRUSTED = 10
 FACTOR = {"internet-no-auth": 1.0, "internet-auth": 0.85, "lan-port": 0.55, "lan-proxy": 0.5, "lan-proxy-auth": 0.4,
           "localhost": 0.25, "internal": 0.2, "unknown": 0.6}
 T_ACT, T_PLAN = 45, 25
+EPSS_TIERS = [[0.9, 20], [0.5, 10], [0.1, 5]]
 ORDER = ["internet-no-auth", "internet-auth", "lan-port", "lan-proxy", "lan-proxy-auth", "localhost", "internal"]
 
 
@@ -29,8 +31,28 @@ def sensitive_access(e):
     return bool(e.get("sensitive_mounts")) or "privileged" in e.get("rights", [])
 
 
-def score(severity, kev, level, sensitive, bonus=0):
-    base = POINTS_SEVERITY.get(severity, 10) + (POINTS_KEV if kev else 0) + (POINTS_ACCESS if sensitive else 0) + bonus
+def points(epss, tiers=None):
+    """EPSS points of the highest tier reached (never added together). None, a string or a bool: 0."""
+    if isinstance(epss, bool) or not isinstance(epss, (int, float)):
+        return 0
+    for minimum, pts in sorted(tiers or EPSS_TIERS, key=lambda t: -t[0]):
+        if epss >= minimum:
+            return pts
+    return 0
+
+
+def cached_epss(cfg):
+    """{cve: probability} from the cache `epss.json` (no network, no age check); empty if there is none."""
+    try:
+        with open(config.state(cfg, "epss.json"), encoding="utf-8") as f:
+            cache = json.load(f)
+        return {k: v["p"] for k, v in cache.items() if isinstance(v, dict) and isinstance(v.get("p"), (int, float))}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def score(severity, kev, level, sensitive, bonus=0, epss_points=0):
+    base = POINTS_SEVERITY.get(severity, 10) + (POINTS_KEV if kev else 0) + (POINTS_ACCESS if sensitive else 0) + bonus + epss_points
     return round(base * FACTOR.get(level, FACTOR["unknown"]), 1)
 
 
@@ -83,8 +105,8 @@ def bonus_by_image(inventory, roles):
     return res
 
 
-def evaluate(findings, inventory, roles=None):
-    """Rows sorted by descending score. Class B rows are KEV; A have a fix; C have none."""
+def evaluate(findings, inventory, roles=None, epss=None, tiers=None):
+    """Rows sorted by descending score. Class B rows are KEV; A have a fix; C have none. epss: {cve: probability}, None = not counted."""
     expo = exposure_by_image(inventory)
     bonus = bonus_by_image(inventory, roles or {})
     rows = []
@@ -93,10 +115,17 @@ def evaluate(findings, inventory, roles=None):
             key = image_key(r["image"])
             lvl, sens = expo.get(key, ("unknown", False))
             kev = cls == "B"
-            v = score(r.get("severity", "?"), kev, lvl, sens, bonus.get(key, 0))
+            e = (epss or {}).get(r["cve"])
+            pts = points(e, tiers)
+            v = score(r.get("severity", "?"), kev, lvl, sens, bonus.get(key, 0), pts)
             rows.append({"image": r["image"], "cve": r["cve"], "pkg": r["pkg"], "severity": r.get("severity"), "kev": kev, "level": lvl,
-                         "sensitive": sens, "fixed": r.get("fixed") or "", "score": v, "decision": decision(v, bool(r.get("fixed")))})
+                         "sensitive": sens, "fixed": r.get("fixed") or "", "epss": e, "epss_points": pts, "score": v, "decision": decision(v, bool(r.get("fixed")))})
     return sorted(rows, key=lambda x: (-x["score"], x["image"], x["cve"]))
+
+
+def evaluate_cfg(cfg, findings, inventory):
+    """evaluate() with the roles, the cached EPSS and the tiers of the configuration: what every command that needs the decisions must call."""
+    return evaluate(findings, inventory, load_roles(cfg), cached_epss(cfg), cfg.get("epss_tiers"))
 
 
 def summary(rows, n=8):
@@ -139,7 +168,7 @@ def main(argv):
         print(f"baseline 'always R': {len(labels) - n_a}/{len(labels)} ({n_a} verdicts A)")
         print(f"score: agreement {agree}/{len(labels)} · A found {found}/{n_a} · false A {false}/{len(labels) - n_a}")
         return 0
-    rows = evaluate(json.load(open(config.state(cfg, "findings.json"))), inv, roles)
+    rows = evaluate_cfg(cfg, json.load(open(config.state(cfg, "findings.json"))), inv)
     json.dump({"rows": rows, "summary": summary(rows)}, open(config.state(cfg, "risk.json"), "w"), ensure_ascii=False)
     print("\n".join(summary(rows)))
     return 0

@@ -131,6 +131,15 @@ class Backtest(unittest.TestCase):
         rows, agree, found, false = risk.backtest(inv, labels)
         self.assertEqual((agree, found, false), (2, 1, 0))
 
+    def test_labels_carry_no_cve_so_epss_cannot_move_them(self):
+        """The replay of owner verdicts has no CVE id: the cached EPSS never reaches it, only the findings pipeline."""
+        inv = {"s1": {"level": "internet-no-auth"}}
+        labels = [{"service": "s1", "severity": "HIGH", "kev": False, "verdict": "A"}]
+        before = risk.backtest(inv, labels)
+        after = risk.score("HIGH", False, "internet-no-auth", False, 0, risk.points(0.95))
+        self.assertEqual(before[0][0]["score"], risk.score("HIGH", False, "internet-no-auth", False))
+        self.assertGreater(after, before[0][0]["score"])
+
 
 if __name__ == "__main__":
     unittest.main()

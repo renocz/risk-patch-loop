@@ -418,6 +418,15 @@ What it means for the measure. The measure describes the score as it was coded i
 
 The fix is in `rpl/risk.py` (`image_key`, used for the exposure, the role bonus and the lookup of each row), with 10 tests. It changes the score: `rpl sample result` on this sample, run with the fixed code, refuses (exit code 4, `risk.py` is not the file the sample was drawn with), as the fingerprint is meant to do. The study is closed and is not redone.
 
+## EPSS counted in the score: replay in this repository (19 December 2026)
+
+Question: does counting EPSS change the replay of the owner's verdicts above? Answer for this repository's code, and what it does not cover.
+
+- `rpl risk --backtest` replays labels of the form `{service, severity, kev, verdict}`. A label has no CVE id, so the cached EPSS cannot reach it: `risk.backtest` scores with no EPSS points, before and after this change. A test pins this (`tests/test_risk.py`, `Backtest`).
+- Run on `examples/labels.json` (3 illustrative labels, with a made-up inventory of 3 services): `main` and this branch give the same result, agreement 3/3, A found 2/2, false A 0/1, scores 40.0, 13.8, 25.0. This shows the code path is unchanged; it measures nothing about real verdicts.
+- The 20 real verdicts of the table above are not in the repository, so they were not replayed here. The figure "17 verdicts unchanged, 3 more rows to ACT, none with a proven fix" comes from the owner's private deployment, where the findings carry CVE ids; it was not reproduced here.
+- What EPSS does change is the decision of findings that carry a CVE with a cached probability (`rpl epss` prints those rows). That effect on a study sample is not measured here. Decision of the owner (21 December 2026): a sample drawn before this change is withdrawn, not accepted with the difference written down. `rpl sample result` refuses it (the fingerprint of `risk.py` and of `epss_tiers` differs), and the sample is drawn again with the new score.
+
 ## What was not measured
 
 - No false-negative rate: nothing shows the score never ranks a dangerous finding low.
