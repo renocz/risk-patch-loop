@@ -42,6 +42,25 @@ class Candidate(unittest.TestCase):
         self.assertIsNone(fc.choose_candidate("v3.3.5", ["v3.3.5", "v3.3.6-rc1"])[0])
 
 
+class RebuildSuffix(unittest.TestCase):
+    """Tags such as 7.0.3.10918-ls328: a four-part version followed by the publisher's build number."""
+    TAGS = ["7.0.3.10918-ls328", "7.1.2", "version-7.1.2.11103", "7.1.2.11103-ls331", "7.1.2.11103-ls332", "amd64-7.1.2.11103-ls332",
+            "develop-7.1.2.11103-ls285", "7.1.2.11050-ls999", "7.1.2.11103-alpine"]
+
+    def test_not_a_moving_tag_and_newest_version_then_build(self):
+        self.assertEqual(fc.choose_candidate("7.0.3.10918-ls328", self.TAGS)[0], "7.1.2.11103-ls332")
+
+    def test_a_rebuild_of_the_same_version_is_newer(self):
+        self.assertEqual(fc.choose_candidate("7.1.2.11103-ls331", self.TAGS)[0], "7.1.2.11103-ls332")
+
+    def test_nothing_newer(self):
+        self.assertIsNone(fc.choose_candidate("7.1.2.11103-ls332", self.TAGS)[0])
+
+    def test_suffix_style_is_kept(self):
+        self.assertIsNone(fc.choose_candidate("5.0", ["5.0", "5.1-ls2"])[0])
+        self.assertIsNone(fc.choose_candidate("5.0-ls1", ["5.1", "5.1-r2"])[0])
+
+
 class Outcome(unittest.TestCase):
     ROWS = [{"cve": "C1", "pkg": "p"}, {"cve": "C2", "pkg": "q"}]
 

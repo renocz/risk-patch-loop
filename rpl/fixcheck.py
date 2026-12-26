@@ -16,7 +16,7 @@ import urllib.request
 
 from . import config, risk
 
-VERSION = re.compile(r"^(v?)(\d+(?:\.\d+)*)$")
+VERSION = re.compile(r"^(v?)(\d+(?:\.\d+)*)(?:-(ls|r)(\d+))?$")   # 1.2.3, v1.2.3, 7.0.3.10918-ls328 (publisher's build number)
 NEXT_LINK = re.compile(r'<([^>]+)>\s*;\s*rel="?next"?')
 MAX_TAG_PAGES = 100
 
@@ -43,18 +43,26 @@ def version(tag):
     return (m.group(1), tuple(int(x) for x in m.group(2).split("."))) if m else None
 
 
+def build(tag):
+    """(suffix style, build number): "7.0.3.10918-ls328" -> ("ls", 328); no suffix -> ("", 0)."""
+    m = VERSION.match(tag)
+    return (m.group(3) or "", int(m.group(4) or 0)) if m else ("", 0)
+
+
 def choose_candidate(current_tag, tags):
     """(candidate tag, reason) or (None, reason). A non-versioned tag returns itself: the same reference is read again."""
     cur = version(current_tag)
     if cur is None:
         return current_tag, "moving tag: the same reference is read again from the registry"
     prefix, v = cur
-    newer = [(version(t)[1], t) for t in tags if version(t) and version(t)[0] == prefix and len(version(t)[1]) == len(v) and version(t)[1] > v]
+    style, number = build(current_tag)
+    newer = [(version(t)[1], build(t)[1], t) for t in tags if version(t) and version(t)[0] == prefix and len(version(t)[1]) == len(v)
+             and build(t)[0] == style and (version(t)[1], build(t)[1]) > (v, number)]
     if not newer:
         return None, "no newer version published"
     same_major = [x for x in newer if x[0][0] == v[0]]
     pick = max(same_major or newer)
-    return pick[1], "newest of the same major series" if same_major else "newest overall (other major series: possibly breaking)"
+    return pick[2], "newest of the same major series" if same_major else "newest overall (other major series: possibly breaking)"
 
 
 def outcome(act_rows, remaining):
