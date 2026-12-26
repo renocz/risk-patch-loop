@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fix check: a tag with a publisher's build number is a version, not a moving tag
+- `rpl fixcheck` read tags such as `7.0.3.10918-ls328` or `1.2.3-r4` as moving tags: it scanned the same reference again and never looked for a newer one, so a published fix was never proposed for these images. The suffix (`-ls`, `-r`) is now read as a build number: newest version first, then highest build, and the suffix style of the current tag is kept. A rebuild of the same version counts as newer. Architecture, branch and variant tags stay out.
+- 4 new tests, all failing before. Only tag names were tested, not a live registry.
+
 ### `rpl report`: a static, read-only HTML report (first draft, in no released version yet)
 - New command `rpl report --out FILE [--share] [--force] [--allow-shared-dir]` and `docs/report.md` (its specification, with the "non interactive report exception": still no API, no UI, no queue; an update button or an API stay out of scope). It reads the state files that exist and writes one file; it runs nothing, applies nothing, works while paused, and does not create the state directory. Two outputs: a private report with the real names (a banner says not to publish or send it), and `--share`, built from a whitelist of numbers (no name, host, image, path, port, mount or vulnerability id; ACT rows counted, never listed). The file has no script, no handler, no external resource, a Content-Security-Policy tag first, escaped text, fixed commands, an atomic 0600 write, and refuses a symbolic link, an existing file without `--force` and a directory others can read. Data from different runs, a score older than the inventory or the findings, or data older than 36 hours is said first and the verdicts and exposures it affects are hidden; "what the decision depends on" is replayed by the score engine and never suggests anything. All visible text is in one catalogue (`rpl/messages.py`, English only for now).
 - New configuration key `report_max_skew_hours` (6). `rpl/risk.py` and `rpl/inventory.py` are not touched.
